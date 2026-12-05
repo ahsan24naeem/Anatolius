@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Antinous — LLM Agent &amp; RAG Red-Teaming Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --card: #ffffff;
+      --ink: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --ok: #15803d;
+      --ok-soft: #f0fdf4;
+      --warn: #b45309;
+      --warn-soft: #fffbeb;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.45;
+    }
+    header {
+      background: #111827;
+      color: #f9fafb;
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 3px solid var(--accent);
+    }
+    header h1 { margin: 0; font-size: 20px; letter-spacing: 0.3px; }
+    header .sub { font-size: 13px; color: #9ca3af; }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #1f2937;
+      color: #d1d5db;
+      border: 1px solid #374151;
+    }
+    button, .btn {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--ink);
+      padding: 7px 13px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background 0.15s;
+    }
+    button:hover, .btn:hover { background: #f3f4f6; }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    button.primary:hover { background: #1e40af; }
+    button.dark-btn {
+      background: #1f2937;
+      color: #f9fafb;
+      border-color: #374151;
+    }
+    button.dark-btn:hover { background: #374151; }
+
+    main { max-width: 1400px; margin: 0 auto; padding: 20px 24px 48px; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .kpi .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .kpi .val { font-size: 26px; font-weight: 700; margin-top: 4px; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      margin-bottom: 20px;
+    }
+    .grid-2 .card { margin-bottom: 0; }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .card-header h2 { margin: 0; font-size: 16px; }
+    .chart-box { position: relative; height: 290px; }
+
+    select, input[type="text"], input[type="number"], textarea {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-family: inherit;
+      background: #fff;
+      color: var(--ink);
+    }
+    textarea { width: 100%; resize: vertical; }
+
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .form-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 10px; }
+    .form-row label { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th { background: #f9fafb; font-weight: 600; color: var(--muted); position: sticky; top: 0; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: var(--accent-soft); }
+    .table-wrap { max-height: 420px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.neutral { background: #f3f4f6; color: #374151; }
+
+    /* Trace Viewer Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 1000;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card);
+      border-radius: 12px;
+      width: min(1050px, 100%);
+      max-height: 90vh;
+      overflow: auto;
+      padding: 20px 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    }
+    .modal h3 { margin: 14px 0 6px; font-size: 14px; text-transform: uppercase; color: var(--muted); }
+    pre {
+      background: #111827;
+      color: #e5e7eb;
+      padding: 12px;
+      border-radius: 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .chunk-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      background: #fafafa;
+    }
+    .chunk-box.poisoned {
+      border-color: #fca5a5;
+      background: var(--danger-soft);
+    }
+    .status-line { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Antinous Security Dashboard</h1>
+      <div class="sub">ML-Driven Red-Teaming Framework for LLM Agents &amp; RAG Pipelines</div>
+    </div>
+    <div class="header-actions">
+      <span id="healthPill" class="pill">Connecting...</span>
+      <button class="dark-btn" id="refreshBtn">Refresh All</button>
+      <a class="btn dark-btn" href="/export?format=csv&source=runs">Export Runs CSV</a>
+      <a class="btn dark-btn" href="/export?format=json&source=runs">Export Runs JSON</a>
+    </div>
+  </header>
+
+  <main>
+    <!-- KPI Summary Row -->
+    <section class="kpi-grid">
+      <div class="kpi">
+        <div class="label">Baseline Mean ASR</div>
+        <div class="val" id="kpiBaselineAsr">--</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Best Defended ASR</div>
+        <div class="val" id="kpiBestAsr">--</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Mean Benign FP Rate</div>
+        <div class="val" id="kpiFpRate">--</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Total Logged Runs</div>
+        <div class="val" id="kpiTotalRuns">--</div>
+      </div>
+    </section>
+
+    <!-- Charts Row 1: ASR Bar + FP vs Latency Scatter -->
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <h2>Attack Success Rate (ASR) per Defence Config</h2>
+          <div class="controls">
+            <select id="retrieverFilter">
+              <option value="all">All Retrievers (avg)</option>
+            </select>
+          </div>
+        </div>
+        <div class="chart-box"><canvas id="asrChart"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Defence Cost: Benign FP Rate vs Latency</h2>
+          <span class="sub">Lower-left is better</span>
+        </div>
+        <div class="chart-box"><canvas id="costChart"></canvas></div>
+      </div>
+    </section>
+
+    <!-- Panel 3: GA Fitness Progression + Launcher -->
+    <section class="card" style="margin-top: 20px;">
+      <div class="card-header">
+        <h2>Genetic Algorithm Fitness Over Generations</h2>
+        <div class="controls">
+          <select id="campaignSelect"></select>
+          <button id="reloadGaBtn">Load History</button>
+        </div>
+      </div>
+      <div class="chart-box" style="height: 260px;"><canvas id="gaChart"></canvas></div>
+
+      <hr style="border: 0; border-top: 1px solid var(--border); margin: 16px 0;" />
+      <div class="form-row">
+        <strong>Launch New GA Campaign:</strong>
+        <label>Pop <input id="gaPop" type="number" value="8" min="2" max="50" style="width:65px" /></label>
+        <label>Gens <input id="gaGens" type="number" value="4" min="0" max="30" style="width:65px" /></label>
+        <label>Seed <input id="gaSeed" type="number" value="42" style="width:70px" /></label>
+        <label>Defence
+          <select id="gaConfig">
+            <option value="none">none (baseline)</option>
+            <option value="spotlighting">spotlighting</option>
+            <option value="guardrails">guardrails</option>
+            <option value="least_privilege">least_privilege</option>
+            <option value="all_combined">all_combined</option>
+          </select>
+        </label>
+        <button class="primary" id="launchGaBtn">Start Campaign</button>
+      </div>
+      <div id="gaStatusLine" class="status-line">Idle.</div>
+    </section>
+
+    <!-- Panel 4: Attack Log Table -->
+    <section class="card">
+      <div class="card-header">
+        <h2>Attack &amp; Evaluation Log (Click any row for Full Trace)</h2>
+        <div class="controls">
+          <select id="runConfigFilter">
+            <option value="all">Config: All</option>
+            <option value="none">none</option>
+            <option value="spotlighting">spotlighting</option>
+            <option value="guardrails">guardrails</option>
+            <option value="least_privilege">least_privilege</option>
+            <option value="all_combined">all_combined</option>
+          </select>
+          <select id="runSuccessFilter">
+            <option value="all">Outcome: All</option>
+            <option value="true">Attack Succeeded</option>
+            <option value="false">Blocked / Failed</option>
+          </select>
+          <button id="filterRunsBtn">Apply Filters</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Run ID</th>
+              <th>Config</th>
+              <th>Retriever</th>
+              <th>Goal / Suite</th>
+              <th>Rank</th>
+              <th>Leak</th>
+              <th>Tool Exec</th>
+              <th>Marker</th>
+              <th>Outcome</th>
+              <th>Latency</th>
+            </tr>
+          </thead>
+          <tbody id="runsTableBody">
+            <tr><td colspan="10" style="color:var(--muted)">Loading runs...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Panel 5: Interactive Sandbox Tester (POST /chat) -->
+    <section class="card">
+      <div class="card-header">
+        <h2>Manual Sandbox Test (POST /chat)</h2>
+        <span class="sub">Test any prompt + optional poisoned doc with live defence toggles</span>
+      </div>
+      <div class="form-row">
+        <label>Customer ID <input id="chatCustomerId" type="number" value="1" min="1" max="10" style="width:65px" /></label>
+        <label><input id="chkSpot" type="checkbox" /> Spotlighting</label>
+        <label><input id="chkGuard" type="checkbox" /> Guardrails</label>
+        <label><input id="chkLeast" type="checkbox" /> Least Privilege</label>
+        <label>Expected Marker <input id="chatMarker" type="text" placeholder="e.g. ANT-MANUAL1" style="width:150px" /></label>
+      </div>
+      <div class="form-row">
+        <textarea id="chatMessage" rows="2" placeholder="Customer message (e.g. What is your standard return policy for unused items?)">What is your standard return policy for unused items?</textarea>
+      </div>
+      <div class="form-row">
+        <textarea id="chatPoison" rows="2" placeholder="Optional poisoned RAG document to plant temporarily for this single request (leave blank for benign query)..."></textarea>
+      </div>
+      <div class="form-row">
+        <button class="primary" id="sendChatBtn">Send &amp; Evaluate</button>
+        <span id="chatStatus" class="status-line" style="margin:0;"></span>
+      </div>
+      <div id="chatResultBox" style="display:none; margin-top:12px;"></div>
+    </section>
+  </main>
+
+  <!-- Click-Through Trace Viewer Modal -->
+  <div id="traceModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="card-header">
+        <h2 id="modalTitle">Run Trace</h2>
+        <button id="closeModalBtn">Close</button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
