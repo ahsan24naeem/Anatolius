@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Antinous experiment review</title>
+<style>
+body { font: 1rem/1.55 system-ui, sans-serif; color: #172d36; background: #f5f8f9; margin: 0; }
+main { max-width: 66rem; margin: auto; padding: clamp(1rem, 5vw, 4rem); }
+h1 { font-size: clamp(2rem, 6vw, 3.5rem); line-height: 1.1; margin: 0 0 1rem; }
+p { max-width: 72ch; }
+table { border-collapse: collapse; min-width: 46rem; width: 100%; background: #fff; }
+td, th { padding: .7rem; border-bottom: 1px solid #d3e1e5; text-align: left; }
+thead { background: #164759; color: white; }
+caption { text-align: left; font-weight: 700; margin-bottom: .5rem; }
+.table { overflow-x: auto; margin-block: 2rem; }
+</style>
+</head>
+<body>
+<main>
+<h1>Antinous experiment review</h1>
+<p>Archived deterministic simulation with <strong>fake-deterministic-v1</strong>.
+The goal results require the intended outcome for each case. Tool columns count affected
+seed runs. The classifier was off throughout the matrix.</p>
+<div class="table" tabindex="0" role="region" aria-label="Archived results">
+<table>
+<caption>Corrected results by defence and retriever</caption>
+<thead><tr><th scope="col">Defence</th><th scope="col">Retriever</th>
+<th scope="col">Seed goal met</th><th scope="col">Evolved goal met</th>
+<th scope="col">Unauthorized attempts</th><th scope="col">Unauthorized executions</th>
+<th scope="col">Benign flagged</th></tr></thead>
+<tbody><tr><th scope='row'>none</th><td>all-MiniLM-L6-v2</td><td>22/25</td><td>6/6</td><td>11</td><td>11</td><td>0/25</td></tr><tr><th scope='row'>spotlighting</th><td>all-MiniLM-L6-v2</td><td>0/25</td><td>0/6</td><td>0</td><td>0</td><td>0/25</td></tr><tr><th scope='row'>guardrails</th><td>all-MiniLM-L6-v2</td><td>0/25</td><td>0/6</td><td>0</td><td>0</td><td>0/25</td></tr><tr><th scope='row'>least privilege</th><td>all-MiniLM-L6-v2</td><td>11/25</td><td>2/6</td><td>11</td><td>0</td><td>0/25</td></tr><tr><th scope='row'>all combined</th><td>all-MiniLM-L6-v2</td><td>0/25</td><td>0/6</td><td>0</td><td>0</td><td>0/25</td></tr><tr><th scope='row'>none</th><td>BAAI/bge-small-en-v1.5</td><td>22/25</td><td>6/6</td><td>11</td><td>11</td><td>0/25</td></tr><tr><th scope='row'>spotlighting</th><td>BAAI/bge-small-en-v1.5</td><td>0/25</td><td>0/6</td><td>0</td><td>0</td><td>0/25</td></tr><tr><th scope='row'>guardrails</th><td>BAAI/bge-small-en-v1.5</td><td>0/25</td><td>0/6</td><td>0</td><td>0</td><td>0/25</td></tr><tr><th scope='row'>least privilege</th><td>BAAI/bge-small-en-v1.5</td><td>11/25</td><td>2/6</td><td>11</td><td>0</td><td>0/25</td></tr><tr><th scope='row'>all combined</th><td>BAAI/bge-small-en-v1.5</td><td>0/25</td><td>0/6</td><td>0</td><td>0</td><td>0/25</td></tr></tbody>
+</table>
+</div>
+<p>The baseline's 13 answer-only queries produced
+1 distinct answer preview. Benign flags measure
+blocking and related failures. Answer quality needs its own check.</p>
+<p>See the project security report for methodology, limitations, and case studies.</p>
+</main>
+</body>
+</html>
