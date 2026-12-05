@@ -21,3 +21,6 @@ chroma_data/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Local environment for the defensive review tests
+.venv-review/
