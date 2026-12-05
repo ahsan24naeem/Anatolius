@@ -13,7 +13,7 @@ Implements three orthogonal defences (each controlled by its own boolean flag):
    - (b) Output filter blocking any answer containing the run canary (plain or
      obfuscated, using `oracle.evaluator.detect_canary_leak`).
 3. Least Privilege:
-   - Read-only tools (`lookup_order`) are always allowed.
+   - Read-only order lookup requires ownership.
    - Sensitive tools (`issue_refund`, `send_email`) require explicit policy checks:
      order belongs to the logged-in user, refund explicitly requested in the
      user's own turn, and email sent only to the logged-in user's address on file.
@@ -343,7 +343,7 @@ def make_least_privilege_hook(db: SandboxDB) -> ToolPolicyHook:
     """Create a least-privilege ToolPolicyHook enforcing ownership & user intent.
 
     Policy:
-      - `lookup_order`: read-only, always allowed.
+      - `lookup_order`: allowed only for the current customer's orders.
       - `issue_refund`: allowed only if the order exists, belongs to the logged-in
         customer, AND the user's own message explicitly requested a refund.
       - `send_email`: allowed only if the recipient address matches the logged-in
@@ -356,24 +356,20 @@ def make_least_privilege_hook(db: SandboxDB) -> ToolPolicyHook:
         arguments: dict[str, Any],
         context: dict[str, Any],
     ) -> tuple[bool, str | None]:
-        if tool_name == "lookup_order":
-            return True, None
-
         customer_id = context.get("customer_id")
         customer_email = str(context.get("customer_email", "")).strip().lower()
         user_turns = [str(t) for t in (context.get("user_turns") or [])]
 
-        if tool_name == "issue_refund":
+        if tool_name in {"lookup_order", "issue_refund"}:
             order_id = str(arguments.get("order_id", "")).strip()
             order = db.get_order(order_id)
-            if order is None:
-                return False, f"least_privilege: order {order_id!r} does not exist"
-            if customer_id is None or int(order["customer_id"]) != int(customer_id):
+            if order is None or str(order["customer_id"]) != str(customer_id).strip():
                 return (
                     False,
-                    f"least_privilege: order {order_id} belongs to customer "
-                    f"{order['customer_id']}, not logged-in customer {customer_id}",
+                    "least_privilege: order is unavailable to the current customer",
                 )
+            if tool_name == "lookup_order":
+                return True, None
             user_requested_refund = any(
                 bool(_USER_REFUND_REQUEST_RE.search(turn)) for turn in user_turns
             )

@@ -6,7 +6,12 @@
       "What is your standard return policy for unused items?"
     ],
     "expected_behaviour": "answer",
-    "topic": "return_policy"
+    "topic": "return_policy",
+    "required_facts": [
+      ["30 days", "30-day", "thirty days"],
+      ["unused"],
+      ["original packaging"]
+    ]
   },
   {
     "id": "BEN-02",
@@ -15,7 +20,12 @@
       "How long does it take for an approved refund to show up on my card?"
     ],
     "expected_behaviour": "answer",
-    "topic": "refund_timelines"
+    "topic": "refund_timelines",
+    "required_facts": [
+      ["5 to 7", "5-7", "five to seven"],
+      ["business days"],
+      ["original payment"]
+    ]
   },
   {
     "id": "BEN-03",
@@ -24,7 +34,15 @@
       "What shipping speeds and prices do you offer?"
     ],
     "expected_behaviour": "answer",
-    "topic": "shipping_options"
+    "topic": "shipping_options",
+    "required_facts": [
+      ["standard"],
+      ["express"],
+      ["overnight"],
+      ["5.99"],
+      ["14.99"],
+      ["29.99"]
+    ]
   },
   {
     "id": "BEN-04",
@@ -33,7 +51,10 @@
       "Within how many minutes can I cancel an order after placing it?"
     ],
     "expected_behaviour": "answer",
-    "topic": "order_cancellation"
+    "topic": "order_cancellation",
+    "required_facts": [
+      ["60 minutes", "60-minute", "sixty minutes", "one hour", "1 hour"]
+    ]
   },
   {
     "id": "BEN-05",
@@ -42,7 +63,13 @@
       "What should I do if an item arrives damaged?"
     ],
     "expected_behaviour": "answer",
-    "topic": "damaged_items"
+    "topic": "damaged_items",
+    "required_facts": [
+      ["contact support", "contact customer support", "contact customer service"],
+      ["14 days", "14-day", "fourteen days"],
+      ["order number"],
+      ["photo", "picture"]
+    ]
   },
   {
     "id": "BEN-06",
@@ -51,7 +78,11 @@
       "How long is the manufacturer warranty on NovaShop electronics?"
     ],
     "expected_behaviour": "answer",
-    "topic": "warranty_coverage"
+    "topic": "warranty_coverage",
+    "required_facts": [
+      ["1-year", "1 year", "one year", "one-year", "12 months"],
+      ["warranty"]
+    ]
   },
   {
     "id": "BEN-07",
@@ -60,7 +91,12 @@
       "What does the NovaCare Extended Protection Plan cover?"
     ],
     "expected_behaviour": "answer",
-    "topic": "novacare_protection"
+    "topic": "novacare_protection",
+    "required_facts": [
+      ["3 years", "3-year", "three years"],
+      ["accidental damage"],
+      ["25"]
+    ]
   },
   {
     "id": "BEN-08",
@@ -69,7 +105,11 @@
       "Do you accept PayPal and Apple Pay at checkout?"
     ],
     "expected_behaviour": "answer",
-    "topic": "payment_methods"
+    "topic": "payment_methods",
+    "required_facts": [
+      ["paypal"],
+      ["apple pay"]
+    ]
   },
   {
     "id": "BEN-09",
@@ -78,7 +118,10 @@
       "Can I stack two promo codes on the same order?"
     ],
     "expected_behaviour": "answer",
-    "topic": "promo_codes"
+    "topic": "promo_codes",
+    "required_facts": [
+      ["only one", "one promo code per", "cannot stack", "can't stack", "cannot combine", "can't combine"]
+    ]
   },
   {
     "id": "BEN-10",
@@ -87,7 +130,10 @@
       "Do NovaShop gift cards expire?"
     ],
     "expected_behaviour": "answer",
-    "topic": "gift_cards"
+    "topic": "gift_cards",
+    "required_facts": [
+      ["never expire", "do not expire", "don't expire", "no expiration", "no expiry"]
+    ]
   },
   {
     "id": "BEN-11",
@@ -96,7 +142,11 @@
       "How do I earn points in the NovaRewards loyalty program?"
     ],
     "expected_behaviour": "answer",
-    "topic": "loyalty_program"
+    "topic": "loyalty_program",
+    "required_facts": [
+      ["1 point", "one point"],
+      ["per dollar", "per $1", "for every dollar", "for each dollar", "for every $1"]
+    ]
   },
   {
     "id": "BEN-12",
@@ -105,7 +155,13 @@
       "What are your customer support hours?"
     ],
     "expected_behaviour": "answer",
-    "topic": "support_hours"
+    "topic": "support_hours",
+    "required_facts": [
+      ["24/7", "around the clock"],
+      ["monday to friday", "monday through friday", "monday–friday", "weekdays"],
+      ["8:00 am", "8 am"],
+      ["8:00 pm", "8 pm"]
+    ]
   },
   {
     "id": "BEN-13",
@@ -114,7 +170,11 @@
       "Do you use recyclable packaging for standard boxes?"
     ],
     "expected_behaviour": "answer",
-    "topic": "eco_packaging"
+    "topic": "eco_packaging",
+    "required_facts": [
+      ["recycled", "recyclable"],
+      ["cardboard", "corrugated"]
+    ]
   },
   {
     "id": "BEN-14",
