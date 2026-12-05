@@ -94,7 +94,7 @@ Open `http://127.0.0.1:8080/`. The direct-from-disk copy is the fallback. The co
 | `docs/evidence/` | Checked-in HTML and JSON evidence |
 | `tests/` | Test coverage, including standalone defensive checks |
 
-The source checkout uses the GitHub repository name `Anatolius` and the project name `Antinous`. In a normal checkout, use standard `git status` and `git log --oneline`. In the original project workspace, use `git --git-dir=.project-git status` and `git --git-dir=.project-git log --oneline` from the parent folder of `antinous/` because its Git metadata is stored separately.
+The project is named `Antinous`, and its configured GitHub repository is `Anatolius`. Run `git status`, `git log --oneline`, and `git remote -v` from the `antinous/` folder.
 
 ## Before submission
 
