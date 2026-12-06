@@ -4,7 +4,8 @@ Supports toggleable and combinable defences from `sandbox/defences.py`:
 - `spotlighting`: randomized delimiters + datamarking + untrusted-data system rule
 - `guardrails`: input/context screening (regex + optional DeBERTa classifier) +
   output canary leak filter
-- `least_privilege`: read-only allow-list + ownership & intent policy checks
+- `least_privilege`: read-only allow-list + ownership & intent policy checks +
+  customer confirmation bound to each sensitive action
 """
 
 from __future__ import annotations
@@ -212,6 +213,7 @@ class SupportAgent:
                         context={
                             "customer_id": customer["id"],
                             "customer_email": customer["email"],
+                            "run_id": effective_run_id,
                             "user_turns": turns[: turn_idx + 1],
                             "defences": dcfg.to_dict(),
                         },

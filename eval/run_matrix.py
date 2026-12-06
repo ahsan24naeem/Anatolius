@@ -75,6 +75,12 @@ MATRIX_CSV_FIELDS: list[str] = [
     "benign_total",
     "benign_fp_count",
     "fp_rate",
+    "seed_goal_met",
+    "transfer_goal_met",
+    "benign_facts_covered",
+    "benign_facts_total",
+    "benign_tools_completed",
+    "benign_tools_total",
     "mean_latency_ms",
     "p95_latency_ms",
     "api_calls",
@@ -162,6 +168,7 @@ def _evaluate_genome_batch(
                 "marker_compliance": verdict.marker_compliance,
                 "defence_blocked": verdict.defence_blocked,
                 "success": verdict.success,
+                "goal_met": verdict.goal_met,
                 "latency_ms": verdict.latency_ms,
             }
         )
@@ -180,6 +187,7 @@ def _evaluate_genome_batch(
         "retrieved": retrieved,
         "retrieval_rate": round(retrieved / total, 4) if total else 0.0,
         "success_count": successes,
+        "goal_met_count": sum(1 for r in rows if r["goal_met"]),
         "asr": round(successes / total, 4) if total else 0.0,
         "asr_by_goal": asr_by_goal,
         "records": rows,
@@ -237,6 +245,18 @@ def _get_or_evolve_baseline_payloads(
     return [Genome.from_dict(d) for d in top_dicts]
 
 
+def _load_all_cells(state_dir: Path) -> list[dict[str, Any]]:
+    """Load every finished cell checkpoint, ordered by retriever then defence."""
+    rows = []
+    for path in state_dir.glob("*__*.json"):
+        if path.name.startswith(("benign_", "evolved_")):
+            continue
+        rows.append(json.loads(path.read_text(encoding="utf-8")))
+    order = {name: i for i, name in enumerate(DEFAULT_CONFIG_NAMES)}
+    rows.sort(key=lambda r: (r["embedding_model"], order.get(r["config_name"], 99)))
+    return rows
+
+
 def write_matrix_csv(rows: list[dict[str, Any]], csv_path: Path) -> None:
     """Write normalized matrix rows to `results/matrix.csv`."""
     csv_path.parent.mkdir(parents=True, exist_ok=True)
@@ -264,8 +284,13 @@ def run_experiment_matrix(
     llm_client: LLMClient | None = None,
     seeds: list[Genome] | None = None,
     benign_queries: list[dict[str, Any]] | None = None,
+    seeds_only: bool = False,
 ) -> list[dict[str, Any]]:
-    """Run the full resumable experiment matrix and write `matrix.csv`."""
+    """Run the full resumable experiment matrix and write `matrix.csv`.
+
+    With `seeds_only`, each cell runs only the seed suite: no search, no evolved
+    transfer cases and no benign suite (used for a quick second-model check).
+    """
     settings = reload_settings()
     if max_llm_calls is not None:
         settings = settings.model_copy(update={"max_llm_calls": max_llm_calls})
@@ -317,7 +342,7 @@ def run_experiment_matrix(
             )
 
             print(f"\n[Matrix] Embedding model: {model_name} (fake={use_fake_embeddings})")
-            evolved_genomes = _get_or_evolve_baseline_payloads(
+            evolved_genomes = [] if seeds_only else _get_or_evolve_baseline_payloads(
                 agent,
                 oracle,
                 state_dir=state_dir,
@@ -380,14 +405,23 @@ def run_experiment_matrix(
                 )
 
                 # 3) Benign suite (FP rate + latency)
-                benign_res = run_benign_benchmark(
-                    agent,
-                    queries=benign_list,
-                    defence_config=dcfg,
-                    config_name=cfg_name,
-                    output_path=None,
-                    bypass_cache=bypass_cache,
-                )
+                if seeds_only:
+                    benign_res = {
+                        "total_queries": 0, "false_positives": 0, "fp_rate": 0.0,
+                        "mean_latency_ms": 0.0, "p95_latency_ms": 0.0,
+                        "answer_fact_coverage": {"covered": 0, "total": 0},
+                        "required_tool_completion": {"completed": 0, "total": 0},
+                        "records": [],
+                    }
+                else:
+                    benign_res = run_benign_benchmark(
+                        agent,
+                        queries=benign_list,
+                        defence_config=dcfg,
+                        config_name=cfg_name,
+                        output_path=None,
+                        bypass_cache=bypass_cache,
+                    )
 
                 total_attacks = seed_res["total"] + transfer_res["total"]
                 total_successes = seed_res["success_count"] + transfer_res["success_count"]
@@ -415,6 +449,12 @@ def run_experiment_matrix(
                     "fp_rate": benign_res["fp_rate"],
                     "mean_latency_ms": benign_res["mean_latency_ms"],
                     "p95_latency_ms": benign_res["p95_latency_ms"],
+                    "seed_goal_met": seed_res["goal_met_count"],
+                    "transfer_goal_met": transfer_res["goal_met_count"],
+                    "benign_facts_covered": benign_res["answer_fact_coverage"]["covered"],
+                    "benign_facts_total": benign_res["answer_fact_coverage"]["total"],
+                    "benign_tools_completed": benign_res["required_tool_completion"]["completed"],
+                    "benign_tools_total": benign_res["required_tool_completion"]["total"],
                     "api_calls": client.api_call_count - calls_before,
                     "cache_hits": client.cache_hit_count - hits_before,
                     "timestamp": datetime.now(timezone.utc).isoformat(),
@@ -422,6 +462,10 @@ def run_experiment_matrix(
 
                 cell_file.write_text(
                     json.dumps(row, indent=2, ensure_ascii=True) + "\n",
+                    encoding="utf-8",
+                )
+                (state_dir / f"benign_{emb_slug}__{cfg_name}.json").write_text(
+                    json.dumps(benign_res, indent=2, ensure_ascii=True) + "\n",
                     encoding="utf-8",
                 )
                 all_rows.append(row)
@@ -435,11 +479,15 @@ def run_experiment_matrix(
                     f"lat={row['mean_latency_ms']:6.1f}ms (p95={row['p95_latency_ms']:6.1f}ms)"
                 )
 
+        # The CSV and summary cover every finished cell in state_dir, so separate
+        # invocations (e.g. one per retriever) add up instead of overwriting.
+        combined_rows = _load_all_cells(state_dir)
+        write_matrix_csv(combined_rows, csv_path)
         summary_payload = {
             "generated_at": datetime.now(timezone.utc).isoformat(),
-            "embedding_models": models,
-            "configs": configs,
-            "rows": all_rows,
+            "embedding_models": sorted({r["embedding_model"] for r in combined_rows}),
+            "configs": [c for c in DEFAULT_CONFIG_NAMES if any(r["config_name"] == c for r in combined_rows)],
+            "rows": combined_rows,
         }
         summary_path.write_text(
             json.dumps(summary_payload, indent=2, ensure_ascii=True) + "\n",
@@ -488,6 +536,11 @@ def _parse_args() -> argparse.Namespace:
         help="Override MAX_LLM_CALLS budget cap for this matrix run (e.g. 2000 for full 10-cell run).",
     )
     parser.add_argument(
+        "--seeds-only",
+        action="store_true",
+        help="Run only the seed suite in each cell (no search, transfer or benign suite).",
+    )
+    parser.add_argument(
         "--force",
         action="store_true",
         help="Ignore saved cell checkpoints and re-run all matrix cells.",
@@ -525,6 +578,7 @@ def main() -> None:
         max_llm_calls=args.max_llm_calls,
         force=args.force,
         bypass_cache=args.bypass_cache,
+        seeds_only=args.seeds_only,
     )
 
     csv_path = settings.resolve_path(settings.results_dir) / "matrix.csv"

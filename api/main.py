@@ -538,6 +538,15 @@ def create_app(
         if paths["matrix_csv"].exists():
             matrix_rows = load_matrix_csv(paths["matrix_csv"])
 
+        # Prefer goal-specific success (the case reached its own goal) when the
+        # matrix records it; keep the any-outcome rate alongside for reference.
+        for r in matrix_rows:
+            for suite in ("seed", "transfer"):
+                met, total = r.get(f"{suite}_goal_met"), r.get(f"{suite}_total")
+                if met not in (None, "") and total:
+                    r[f"{suite}_any_outcome_asr"] = r.get(f"{suite}_asr")
+                    r[f"{suite}_asr"] = round(int(met) / int(total), 4)
+
         raw_runs = _read_jsonl(paths["runs_log"])
         models = list(dict.fromkeys(r["embedding_model"] for r in matrix_rows))
         configs = list(dict.fromkeys(r["config_name"] for r in matrix_rows))

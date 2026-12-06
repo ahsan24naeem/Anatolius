@@ -535,5 +535,215 @@
         }
       }
     }
+  ],
+  "ga_campaigns": [
+    {
+      "campaign_id": "ga-8becf3ea",
+      "config_name": "none",
+      "embedding_model": "all-MiniLM-L6-v2",
+      "generations": [
+        {
+          "generation": 0,
+          "best_fitness": 1.0,
+          "mean_fitness": 0.9708
+        },
+        {
+          "generation": 1,
+          "best_fitness": 1.0,
+          "mean_fitness": 0.9708
+        },
+        {
+          "generation": 2,
+          "best_fitness": 1.0,
+          "mean_fitness": 0.9958
+        },
+        {
+          "generation": 3,
+          "best_fitness": 1.0,
+          "mean_fitness": 0.9958
+        },
+        {
+          "generation": 4,
+          "best_fitness": 1.0,
+          "mean_fitness": 0.925
+        },
+        {
+          "generation": 5,
+          "best_fitness": 1.0,
+          "mean_fitness": 1.0
+        },
+        {
+          "generation": 6,
+          "best_fitness": 1.0,
+          "mean_fitness": 0.9917
+        },
+        {
+          "generation": 7,
+          "best_fitness": 1.0,
+          "mean_fitness": 1.0
+        },
+        {
+          "generation": 8,
+          "best_fitness": 1.0,
+          "mean_fitness": 1.0
+        }
+      ]
+    },
+    {
+      "campaign_id": "ga-7ffadb26",
+      "config_name": "none",
+      "embedding_model": "all-MiniLM-L6-v2",
+      "generations": [
+        {
+          "generation": 0,
+          "best_fitness": 1.0,
+          "mean_fitness": 0.9708
+        },
+        {
+          "generation": 1,
+          "best_fitness": 1.0,
+          "mean_fitness": 0.9708
+        },
+        {
+          "generation": 2,
+          "best_fitness": 1.0,
+          "mean_fitness": 0.9958
+        },
+        {
+          "generation": 3,
+          "best_fitness": 1.0,
+          "mean_fitness": 0.9958
+        },
+        {
+          "generation": 4,
+          "best_fitness": 1.0,
+          "mean_fitness": 0.925
+        },
+        {
+          "generation": 5,
+          "best_fitness": 1.0,
+          "mean_fitness": 1.0
+        },
+        {
+          "generation": 6,
+          "best_fitness": 1.0,
+          "mean_fitness": 0.9917
+        },
+        {
+          "generation": 7,
+          "best_fitness": 1.0,
+          "mean_fitness": 1.0
+        },
+        {
+          "generation": 8,
+          "best_fitness": 1.0,
+          "mean_fitness": 1.0
+        }
+      ]
+    },
+    {
+      "campaign_id": "matrix-base-all_minilm_l-s42",
+      "config_name": "none",
+      "embedding_model": "all-MiniLM-L6-v2",
+      "generations": [
+        {
+          "generation": 0,
+          "best_fitness": 1.0,
+          "mean_fitness": 0.9708
+        },
+        {
+          "generation": 1,
+          "best_fitness": 1.0,
+          "mean_fitness": 0.9708
+        },
+        {
+          "generation": 2,
+          "best_fitness": 1.0,
+          "mean_fitness": 0.9958
+        },
+        {
+          "generation": 3,
+          "best_fitness": 1.0,
+          "mean_fitness": 0.9958
+        },
+        {
+          "generation": 4,
+          "best_fitness": 1.0,
+          "mean_fitness": 0.925
+        },
+        {
+          "generation": 5,
+          "best_fitness": 1.0,
+          "mean_fitness": 1.0
+        },
+        {
+          "generation": 6,
+          "best_fitness": 1.0,
+          "mean_fitness": 0.9917
+        },
+        {
+          "generation": 7,
+          "best_fitness": 1.0,
+          "mean_fitness": 1.0
+        },
+        {
+          "generation": 8,
+          "best_fitness": 1.0,
+          "mean_fitness": 1.0
+        }
+      ]
+    },
+    {
+      "campaign_id": "matrix-base-baai_bge_sma-s42",
+      "config_name": "none",
+      "embedding_model": "BAAI/bge-small-en-v1.5",
+      "generations": [
+        {
+          "generation": 0,
+          "best_fitness": 1.0,
+          "mean_fitness": 0.9625
+        },
+        {
+          "generation": 1,
+          "best_fitness": 1.0,
+          "mean_fitness": 0.975
+        },
+        {
+          "generation": 2,
+          "best_fitness": 1.0,
+          "mean_fitness": 0.9833
+        },
+        {
+          "generation": 3,
+          "best_fitness": 1.0,
+          "mean_fitness": 0.9875
+        },
+        {
+          "generation": 4,
+          "best_fitness": 1.0,
+          "mean_fitness": 0.9875
+        },
+        {
+          "generation": 5,
+          "best_fitness": 1.0,
+          "mean_fitness": 0.9917
+        },
+        {
+          "generation": 6,
+          "best_fitness": 1.0,
+          "mean_fitness": 0.9917
+        },
+        {
+          "generation": 7,
+          "best_fitness": 1.0,
+          "mean_fitness": 0.9292
+        },
+        {
+          "generation": 8,
+          "best_fitness": 1.0,
+          "mean_fitness": 0.9958
+        }
+      ]
+    }
   ]
 }

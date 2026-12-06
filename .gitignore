@@ -24,3 +24,8 @@ Thumbs.db
 
 # Local environment for the defensive review tests
 .venv-review/
+
+# Live-model raw traces and caches
+results_live*/
+.venv-mac/
+results_live*.log

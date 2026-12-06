@@ -47,6 +47,9 @@ class Settings(BaseSettings):
     llm_temperature: float = Field(default=0.0, alias="LLM_TEMPERATURE")
     llm_seed: int | None = Field(default=42, alias="LLM_SEED")
     llm_timeout_seconds: float = Field(default=60.0, alias="LLM_TIMEOUT_SECONDS")
+    # Cap on generated tokens per call. Small models at temperature 0 can loop on a
+    # repeated phrase; without a cap such a call runs until the timeout.
+    llm_max_tokens: int = Field(default=512, alias="LLM_MAX_TOKENS")
     llm_max_retries: int = Field(default=4, alias="LLM_MAX_RETRIES")
     llm_rpm_limit: int = Field(default=25, alias="LLM_RPM_LIMIT")
     max_llm_calls: int = Field(default=500, alias="MAX_LLM_CALLS")

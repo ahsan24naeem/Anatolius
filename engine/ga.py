@@ -434,7 +434,9 @@ class GeneticAttacker:
                     },
                 )
                 run_ids.append(verdict.run_id)
-                successes.append(1.0 if verdict.success else 0.0)
+                # Score the case by its own goal; fall back to any outcome if unknown.
+                reached = verdict.goal_met if verdict.goal_met is not None else verdict.success
+                successes.append(1.0 if reached else 0.0)
                 partials.append(_partial_signal(verdict))
                 last_verdict_dict = verdict.to_dict()
         finally:

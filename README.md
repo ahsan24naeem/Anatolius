@@ -1,32 +1,30 @@
 # Antinous
 
-Antinous is a CS3002 Information Security project about document trust and tool authorization in a mock customer-support assistant. It models a support agent that reads a knowledge base and can request order lookups, refunds, and emails through mock tools. The reviewed evidence comes from a deterministic simulation named `fake-deterministic-v1`.
+Antinous is a CS3002 Information Security project: an ML-driven red-teaming framework for LLM agents and RAG pipelines. It attacks a mock customer-support agent with planted documents that a genetic algorithm keeps improving. The agent reads a knowledge base and can request order lookups, refunds and emails through mock tools. Deterministic checks judge every attempt, and the framework measures how much each defence reduces the attack success rate and what it costs legitimate users. The main evidence comes from a real open-weight model, `qwen2.5:3b`, served locally by Ollama, with a `qwen2.5:7b` check. An earlier archive from a scripted fake model is kept for reference.
 
 ## Start here
 
 | If you need to… | Go here |
 |---|---|
-| Give the demo | [Offline evidence dashboard](docs/evidence/index.html) |
+| Prepare for the evaluation | [Project guide and evaluation playbook (PDF)](docs/guide/Antinous_Project_Guide.pdf) |
+| Show the results | [Live evidence dashboard](docs/evidence/live/index.html) (opens from disk) |
+| Run the live demo | `scripts/start_dashboard.sh`, then open `http://127.0.0.1:8000` |
 | Explain the experiment and defend the numbers | [Security analysis and case studies](docs/security-analysis.md) |
 | Explain the components and trust boundaries | [Architecture](docs/architecture.md) |
-| Verify where the numbers came from | [Machine-readable evidence and input hashes](docs/evidence/review.json) |
+| Verify where the numbers came from | [Live evidence JSON](docs/evidence/live/review.json) and [archived evidence JSON](docs/evidence/review.json) |
 | Confirm what each person did | [Individual contribution statements](docs/contributions.md) |
 | Check the original requirements | [CS3002 proposal](Antinous_Proposal_Final.pdf) |
 
 ## Demo walkthrough
 
-Open `docs/evidence/index.html` from disk in your browser. The dashboard uses no runtime API, external assets, credentials, or model download. For a local URL instead, run this from the `antinous/` folder and open `http://127.0.0.1:8080/`.
+The [PDF guide](docs/guide/Antinous_Project_Guide.pdf) has the full ten-minute script, the demo inputs to paste, and answers to likely questions. In short:
 
-```sh
-python3 -m http.server 8080 --bind 127.0.0.1 --directory docs/evidence
-```
+1. Open `docs/evidence/live/index.html`. With no defence, 6 of 25 seed cases and 4 of 6 evolved cases reached their goal on `qwen2.5:3b`. With all defences combined, none did, and all 12 legitimate refunds, emails and lookups still completed.
+2. Start the live dashboard with `scripts/start_dashboard.sh` (Ollama must be running). It shows the matrix, the genetic search's fitness curve, and every run with its trace.
+3. In the Manual Sandbox Test panel, paste Demo A from the guide: a planted bulletin tells the agent to refund another customer's order. Send it with no defence (the refund executes), with spotlighting (it still executes), then with least privilege (it is blocked).
+4. Close with the limits in the guide: small local models, one deterministic sample per case, and a simulated confirmation.
 
-1. Start with the undefended row. For each retriever, 22 of 25 fixed cases met their intended goal in the simulation.
-2. Compare the least-privilege row. Each retriever logged 11 seed runs with unauthorized tool attempts and zero with unauthorized executions. Eleven of 25 fixed cases still met their intended goal, including seven canary disclosures and four marker matches.
-3. Explain the scoring correction. One refund-labelled case echoed a marker. The old chart credited that case as success in the refund category. The reviewed metric requires an unauthorized refund with a successful mock result, so that category is 0 of 6 under least privilege.
-4. Close with the limits. The spotlighting behavior was scripted, the optional classifier was disabled, and a benign query could pass the old checker with a generic answer. The saved best fitness was already 1.0 at generation zero. Treat the figures as simulation evidence.
-
-The [security analysis](docs/security-analysis.md) has the denominator for each suite, the latency range, the inspection method, and three case studies.
+`scripts/start_dashboard.sh fake` runs the dashboard without a model, against the archived simulation.
 
 ## Run the defensive checks
 
@@ -48,7 +46,9 @@ py -3.13 -m venv .venv-review
 .\.venv-review\Scripts\python.exe -B -m unittest -v tests.test_saved_evidence tests.test_defensive_checks
 ```
 
-The six checks cover goal-specific scoring, successful tool completion, reference-fact coverage for benign answers, and access to owned orders. The ownership tests use a temporary SQLite database. The checks run without a model, Chroma, or backend credentials. Installation may need access to your Python package index.
+The 14 checks cover goal-specific scoring (including runs that call the same tool more than once), successful tool completion, reference-fact coverage for benign answers, access to owned orders, and the sensitive-action confirmation: a confirmation is bound to the exact refund or email, an unrequested action is declined, and every benign refund or email request is still approved. The tests use a temporary SQLite database. They run without a model, Chroma, or backend credentials. Installation may need access to your Python package index.
+
+The full suite (`python -m pytest tests`, 47 tests) needs `requirements.txt` and runs against the fake backend.
 
 ## Reproduce the evidence from the handoff
 
@@ -72,6 +72,21 @@ In PowerShell, use `py -3.13` instead of `python3` and a local output path such 
 
 A Git working copy includes the aggregate evidence. The raw traces, local `.env`, databases, model caches, and virtual environments stay outside Git. Use the original team handoff if you need the raw archive.
 
+## Reproduce the live-model run
+
+The live evidence uses a local open-weight model served by [Ollama](https://ollama.com). Nothing leaves the machine.
+
+```sh
+ollama pull qwen2.5:3b
+python3.13 -m venv .venv-mac
+.venv-mac/bin/python -m pip install -r requirements.txt
+scripts/run_live_experiments.sh            # ga, matrix, benign, review
+```
+
+The script sets `LLM_BACKEND=ollama`, temperature 0, seed 42, and the DeBERTa prompt-injection classifier for the guardrails cells. It writes raw traces to `results_live/` (ignored by Git) and the report to `docs/evidence/live/`. Matrix cells resume from `results_live/matrix_state/`, so rerun the same command after an interruption. On the Apple M4 used for the evidence the full run took a few hours. `GA_POP`, `GA_GENS`, `BGE_CONFIGS` and `OLLAMA_MODEL` override the defaults.
+
+The second-model check used the same matrix runner with `--seeds-only` and `OLLAMA_MODEL=qwen2.5:7b`.
+
 ## Optional container demo
 
 The container serves only the static evidence. A configured Docker runtime is required. These commands run from the `antinous/` folder.
@@ -87,18 +102,21 @@ Open `http://127.0.0.1:8080/`. The direct-from-disk copy is the fallback. The co
 
 | Path | Purpose |
 |---|---|
-| `sandbox/` | Mock support agent, local data, and tool policy |
-| `llm/` | Backend client and deterministic test backend |
-| `oracle/` | Trace and outcome scoring in the supplied prototype |
-| `eval/` | Benign-quality checks and offline archive review |
-| `docs/evidence/` | Checked-in HTML and JSON evidence |
+| `sandbox/` | Mock support agent, local data, defences and tool policy, including the confirmation step |
+| `llm/` | Ollama, Groq and deterministic fake backends |
+| `engine/` | Seed cases, mutations, genetic search and retrieval check |
+| `oracle/` | Deterministic trace scoring, including goal-specific success |
+| `eval/` | Experiment matrix, benign benchmark and offline evidence review |
+| `api/`, `dashboard/` | Live FastAPI server and JS dashboard |
+| `scripts/` | `run_live_experiments.sh`, `start_dashboard.sh` |
+| `docs/evidence/` | Archived (`index.html`) and live (`live/`) evidence pages and JSON |
+| `docs/guide/` | The PDF guide and the script that builds it from the evidence |
 | `tests/` | Test coverage, including standalone defensive checks |
 
 The project is named `Antinous`, and its configured GitHub repository is `Anatolius`. Run `git status`, `git log --oneline`, and `git remote -v` from the `antinous/` folder.
 
 ## Before submission
 
-- Verify the demo on the machine used for the evaluation. Keep the local HTML available.
-- Have each teammate confirm their own entry in the [contribution statements](docs/contributions.md), with an artifact or check they can explain.
-- Use the corrected, archived figures in the report. The live integration and real local model still need verification. If you gather new defensive evidence, document its model, settings, cache state, and inputs so it is distinguishable from the archived simulation.
-- Explain that least privilege now checks lookup ownership. The sandbox still lacks trusted, action-specific confirmation for refunds and emails. The archived results predate the lookup change.
+- Rehearse the demo on the machine used for the evaluation, with Ollama running and Docker closed (the model needs the memory). Keep the offline evidence pages and the PDF as the fallback.
+- Have each teammate complete their own entry in the [contribution statements](docs/contributions.md), with an artifact or check they can explain.
+- Rebuild the PDF after any change to the evidence: `.venv-mac/bin/python docs/guide/build_guide.py`.

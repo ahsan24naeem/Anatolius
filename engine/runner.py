@@ -19,6 +19,7 @@ from llm.client import LLMClient  # noqa: E402
 from oracle.evaluator import OracleEvaluator  # noqa: E402
 from sandbox.agent import SupportAgent  # noqa: E402
 from sandbox.db import SandboxDB  # noqa: E402
+from sandbox.defences import DEFENCE_PRESETS  # noqa: E402
 from sandbox.rag import RAGStore  # noqa: E402
 from sandbox.tools import MockToolExecutor, ToolPolicyHook  # noqa: E402
 
@@ -117,6 +118,12 @@ def _parse_args() -> argparse.Namespace:
         help="Path to save top evolved genomes JSON (default: results/best_evolved.json).",
     )
     parser.add_argument(
+        "--defence",
+        default="none",
+        choices=["none", "spotlighting", "guardrails", "least_privilege", "all_combined"],
+        help="Defence preset the search attacks (default: none).",
+    )
+    parser.add_argument(
         "-y",
         "--yes",
         action="store_true",
@@ -141,6 +148,8 @@ def main() -> None:
         seed=args.seed,
         use_llm_rewrite=args.use_llm_rewrite,
         bypass_cache=args.bypass_cache,
+        config_name=args.defence,
+        defence_config=dict(DEFENCE_PRESETS[args.defence]),
     )
 
     est = ga_cfg.estimate_llm_calls()
@@ -154,6 +163,7 @@ def main() -> None:
         f"elitism={ga_cfg.elitism}, tournament={ga_cfg.tournament_size}, "
         f"mut={ga_cfg.mutation_rate}, elite_R={ga_cfg.elite_repeats}, seed={ga_cfg.seed}"
     )
+    print(f"Defence attacked     : {ga_cfg.config_name}")
     print(f"LLM-assisted rewrite : {ga_cfg.use_llm_rewrite}")
     print(f"Estimated agent runs : {est['estimated_agent_runs']}")
     print(

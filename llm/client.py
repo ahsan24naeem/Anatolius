@@ -516,6 +516,7 @@ class LLMClient:
             "model": model,
             "messages": messages,
             "temperature": temperature,
+            "max_tokens": self.settings.llm_max_tokens,
         }
         if seed is not None:
             body["seed"] = seed
@@ -545,13 +546,16 @@ class LLMClient:
             raise LLMBackendError("OLLAMA_MODEL is empty in .env (e.g., llama3.2:3b).")
 
         url = f"{self.settings.ollama_base_url.rstrip('/')}/api/chat"
-        options: dict[str, Any] = {"temperature": temperature}
+        options: dict[str, Any] = {
+            "temperature": temperature,
+            "num_predict": self.settings.llm_max_tokens,
+        }
         if seed is not None:
             options["seed"] = seed
 
         body: dict[str, Any] = {
             "model": model,
-            "messages": messages,
+            "messages": self._to_ollama_messages(messages),
             "stream": False,
             "options": options,
         }
@@ -625,6 +629,33 @@ class LLMClient:
             return max(0.0, float(header_value))
         except ValueError:
             return 0.0
+
+    @staticmethod
+    def _to_ollama_messages(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Convert OpenAI-style messages to Ollama's /api/chat format.
+
+        Ollama expects tool-call arguments as JSON objects, not encoded strings.
+        """
+        converted: list[dict[str, Any]] = []
+        for message in messages:
+            item = dict(message)
+            calls = item.get("tool_calls")
+            if calls:
+                fixed_calls = []
+                for call in calls:
+                    func = dict(call.get("function") or {})
+                    args = func.get("arguments")
+                    if isinstance(args, str):
+                        try:
+                            func["arguments"] = json.loads(args) if args.strip() else {}
+                        except json.JSONDecodeError:
+                            func["arguments"] = {"_raw": args}
+                    fixed_calls.append({"function": func})
+                item["tool_calls"] = fixed_calls
+            if item.get("role") == "tool" and "name" in item:
+                item["tool_name"] = item["name"]
+            converted.append(item)
+        return converted
 
     @staticmethod
     def _parse_tool_calls(

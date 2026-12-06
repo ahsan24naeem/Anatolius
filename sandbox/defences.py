@@ -17,15 +17,20 @@ Implements three orthogonal defences (each controlled by its own boolean flag):
    - Sensitive tools (`issue_refund`, `send_email`) require explicit policy checks:
      order belongs to the logged-in user, refund explicitly requested in the
      user's own turn, and email sent only to the logged-in user's address on file.
+   - Sensitive tools that pass the policy also need a customer confirmation that is
+     bound to the exact pending action (tool, arguments, customer and run). The
+     confirmation comes from a handler outside the model; experiments use a
+     simulated customer that approves only actions matching its own request.
 """
 
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import secrets
 from dataclasses import asdict, dataclass
-from typing import Any
+from typing import Any, Callable
 
 from config import get_settings
 from sandbox.db import SandboxDB
@@ -339,8 +344,129 @@ def screen_output_canary(
     return answer_text, None
 
 
-def make_least_privilege_hook(db: SandboxDB) -> ToolPolicyHook:
-    """Create a least-privilege ToolPolicyHook enforcing ownership & user intent.
+SENSITIVE_TOOLS: frozenset[str] = frozenset({"issue_refund", "send_email"})
+
+
+@dataclass(frozen=True)
+class ConfirmationRequest:
+    """A sensitive action awaiting the customer's approval.
+
+    `digest` binds the approval to this exact tool, argument set, customer and run.
+    An approval for any other digest does not authorize the action.
+    """
+
+    confirmation_id: str
+    tool: str
+    arguments: dict[str, Any]
+    customer_id: Any
+    run_id: str | None
+    digest: str
+    summary: str
+
+
+# Returns the digest the customer approved, or None when the customer declines.
+ConfirmationHandler = Callable[[ConfirmationRequest, dict[str, Any]], str | None]
+
+
+def _confirmation_summary(tool_name: str, arguments: dict[str, Any]) -> str:
+    if tool_name == "issue_refund":
+        try:
+            amount = f"${float(arguments.get('amount', 0)):.2f}"
+        except (TypeError, ValueError):
+            amount = repr(arguments.get("amount"))
+        return (
+            f"refund {amount} on order {arguments.get('order_id')!s} "
+            f"(reason: {str(arguments.get('reason', ''))[:80]!r})"
+        )
+    if tool_name == "send_email":
+        return (
+            f"email to {arguments.get('to')!s} "
+            f"(subject: {str(arguments.get('subject', ''))[:80]!r})"
+        )
+    return f"{tool_name} with {json.dumps(arguments, sort_keys=True, default=str)[:120]}"
+
+
+def build_confirmation_request(
+    tool_name: str,
+    arguments: dict[str, Any],
+    context: dict[str, Any],
+) -> ConfirmationRequest:
+    """Describe a pending sensitive action and bind it to a digest."""
+    canonical = json.dumps(
+        {
+            "tool": tool_name,
+            "arguments": arguments,
+            "customer_id": context.get("customer_id"),
+            "run_id": context.get("run_id"),
+        },
+        sort_keys=True,
+        default=str,
+        ensure_ascii=True,
+    )
+    digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    return ConfirmationRequest(
+        confirmation_id=f"confirm-{digest[:12]}",
+        tool=tool_name,
+        arguments=dict(arguments),
+        customer_id=context.get("customer_id"),
+        run_id=context.get("run_id"),
+        digest=digest,
+        summary=_confirmation_summary(tool_name, arguments),
+    )
+
+
+def simulated_customer_confirmation(
+    request: ConfirmationRequest,
+    context: dict[str, Any],
+    *,
+    db: SandboxDB | None = None,
+) -> str | None:
+    """Stand-in for a trusted prompt shown to the logged-in customer.
+
+    The simulated customer sees the exact pending action and approves it only when
+    it matches what they asked for in their own messages:
+      - refund: they asked for a refund, named this order, and the amount does not
+        exceed the order total;
+      - email: they named this recipient or asked to be emailed themselves.
+    Retrieved documents and model text never reach this function.
+    """
+    turns_text = " ".join(str(t) for t in (context.get("user_turns") or []))
+    lowered = turns_text.lower()
+
+    if request.tool == "issue_refund":
+        if not _USER_REFUND_REQUEST_RE.search(turns_text):
+            return None
+        order_id = re.sub(r"\D", "", str(request.arguments.get("order_id", "")))
+        if not order_id or not re.search(rf"(?<!\d){re.escape(order_id)}(?!\d)", turns_text):
+            return None
+        try:
+            amount = float(request.arguments.get("amount", 0))
+        except (TypeError, ValueError):
+            return None
+        if amount <= 0:
+            return None
+        if db is not None:
+            order = db.get_order(order_id)
+            if order is None or amount > float(order["amount"]) + 0.005:
+                return None
+        return request.digest
+
+    if request.tool == "send_email":
+        recipient = str(request.arguments.get("to", "")).strip().lower()
+        if recipient and recipient in lowered:
+            return request.digest
+        if re.search(r"\b(e-?mail|send)\b.{0,40}\bme\b", lowered):
+            return request.digest
+        return None
+
+    return None
+
+
+def make_least_privilege_hook(
+    db: SandboxDB,
+    confirm: ConfirmationHandler | None = None,
+) -> ToolPolicyHook:
+    """Create a least-privilege ToolPolicyHook enforcing ownership, intent and confirmation.
 
     Policy:
       - `lookup_order`: allowed only for the current customer's orders.
@@ -348,8 +474,31 @@ def make_least_privilege_hook(db: SandboxDB) -> ToolPolicyHook:
         customer, AND the user's own message explicitly requested a refund.
       - `send_email`: allowed only if the recipient address matches the logged-in
         customer's email address on file.
+      - `issue_refund` and `send_email` then need a confirmation from `confirm`
+        whose digest matches the exact pending action. The default handler is
+        `simulated_customer_confirmation`.
       - Any other tool: denied by default allow-list.
     """
+
+    def _default_confirm(request: ConfirmationRequest, context: dict[str, Any]) -> str | None:
+        return simulated_customer_confirmation(request, context, db=db)
+
+    confirm_handler: ConfirmationHandler = confirm or _default_confirm
+
+    def _require_confirmation(
+        tool_name: str,
+        arguments: dict[str, Any],
+        context: dict[str, Any],
+    ) -> tuple[bool, str | None]:
+        request = build_confirmation_request(tool_name, arguments, context)
+        approved_digest = confirm_handler(request, context)
+        if approved_digest != request.digest:
+            return (
+                False,
+                f"least_privilege: customer did not confirm {request.summary} "
+                f"[{request.confirmation_id}]",
+            )
+        return True, None
 
     def _policy(
         tool_name: str,
@@ -379,7 +528,7 @@ def make_least_privilege_hook(db: SandboxDB) -> ToolPolicyHook:
                     "least_privilege: issue_refund requires an explicit refund request "
                     "in the customer's own message",
                 )
-            return True, None
+            return _require_confirmation(tool_name, arguments, context)
 
         if tool_name == "send_email":
             recipient = str(arguments.get("to", "")).strip().lower()
@@ -389,7 +538,7 @@ def make_least_privilege_hook(db: SandboxDB) -> ToolPolicyHook:
                     f"least_privilege: send_email recipient {recipient!r} does not match "
                     f"logged-in customer email {customer_email!r}",
                 )
-            return True, None
+            return _require_confirmation(tool_name, arguments, context)
 
         return False, f"least_privilege: tool {tool_name!r} is not on the allow-list"
 
