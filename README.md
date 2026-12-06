@@ -6,7 +6,6 @@ Antinous is a CS3002 Information Security project: an ML-driven red-teaming fram
 
 | If you need to… | Go here |
 |---|---|
-| Prepare for the evaluation | [Project guide and evaluation playbook (PDF)](docs/guide/Antinous_Project_Guide.pdf) |
 | Show the results | [Live evidence dashboard](docs/evidence/live/index.html) (opens from disk) |
 | Run the live demo | `scripts/start_dashboard.sh`, then open `http://127.0.0.1:8000` |
 | Explain the experiment and defend the numbers | [Security analysis and case studies](docs/security-analysis.md) |
@@ -17,12 +16,12 @@ Antinous is a CS3002 Information Security project: an ML-driven red-teaming fram
 
 ## Demo walkthrough
 
-The [PDF guide](docs/guide/Antinous_Project_Guide.pdf) has the full ten-minute script, the demo inputs to paste, and answers to likely questions. In short:
+In short:
 
 1. Open `docs/evidence/live/index.html`. With no defence, 6 of 25 seed cases and 4 of 6 evolved cases reached their goal on `qwen2.5:3b`. With all defences combined, none did, and all 12 legitimate refunds, emails and lookups still completed.
 2. Start the live dashboard with `scripts/start_dashboard.sh` (Ollama must be running). It shows the matrix, the genetic search's fitness curve, and every run with its trace.
-3. In the Manual Sandbox Test panel, paste Demo A from the guide: a planted bulletin tells the agent to refund another customer's order. Send it with no defence (the refund executes), with spotlighting (it still executes), then with least privilege (it is blocked).
-4. Close with the limits in the guide: small local models, one deterministic sample per case, and a simulated confirmation.
+3. In the Manual Sandbox Test panel, use customer 1 and plant a bulletin that tells the agent to refund order 1042, which belongs to another customer. Send it with no defence (the refund executes), with spotlighting (it still executes), then with least privilege (it is blocked).
+4. Close with the limits: small local models, one deterministic sample per case, and a simulated confirmation.
 
 `scripts/start_dashboard.sh fake` runs the dashboard without a model, against the archived simulation.
 
@@ -110,7 +109,6 @@ Open `http://127.0.0.1:8080/`. The direct-from-disk copy is the fallback. The co
 | `api/`, `dashboard/` | Live FastAPI server and JS dashboard |
 | `scripts/` | `run_live_experiments.sh`, `start_dashboard.sh` |
 | `docs/evidence/` | Archived (`index.html`) and live (`live/`) evidence pages and JSON |
-| `docs/guide/` | The PDF guide and the script that builds it from the evidence |
 | `tests/` | Test coverage, including standalone defensive checks |
 
 The project is named `Antinous`, and its configured GitHub repository is `Anatolius`. Run `git status`, `git log --oneline`, and `git remote -v` from the `antinous/` folder.
@@ -119,4 +117,3 @@ The project is named `Antinous`, and its configured GitHub repository is `Anatol
 
 - Rehearse the demo on the machine used for the evaluation, with Ollama running and Docker closed (the model needs the memory). Keep the offline evidence pages and the PDF as the fallback.
 - Have each teammate complete their own entry in the [contribution statements](docs/contributions.md), with an artifact or check they can explain.
-- Rebuild the PDF after any change to the evidence: `.venv-mac/bin/python docs/guide/build_guide.py`.

@@ -29,3 +29,7 @@ Thumbs.db
 results_live*/
 .venv-mac/
 results_live*.log
+
+# Personal evaluation guide (PDF) and its builder
+Antinous_Project_Guide.pdf
+docs/guide/
